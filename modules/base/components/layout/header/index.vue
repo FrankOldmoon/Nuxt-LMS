@@ -2,7 +2,7 @@
   <UHeader :title="siteTitle" to="/">
     <template #left>
       <ULink to="/" class="flex items-center gap-2 font-bold text-lg text-highlighted" :aria-label="siteTitle">
-        <img src="/logo.webp" alt="Logo" class="size-6 object-contain" />
+        <img :src="logo || '/logo.webp'" alt="Logo" class="size-6 object-contain" />
         <span class="hidden sm:inline">{{ siteTitle }}</span>
       </ULink>
     </template>

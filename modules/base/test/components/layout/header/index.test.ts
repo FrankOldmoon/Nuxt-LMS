@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { resetAllStubs, setMockI18n, setMockAuthUser, setMockFetchHandler } from '../../../../../../test/setup/nuxt-stubs'
+import { resetAllStubs, setMockI18n, setMockAuthUser, setMockFetchHandler, useState } from '../../../../../../test/setup/nuxt-stubs'
 import { useHeaderMenu } from '../../../../composables/useHeaderMenu'
 import { useSiteConfig } from '../../../../composables/useSiteConfig'
 import { useUnreadCounts } from '../../../../composables/useUnreadCounts'
@@ -96,6 +96,21 @@ describe('layout/header/index.vue', () => {
     const wrapper = mount(Header, { global: _globalConfig })
     await flushPromises()
     expect(wrapper.text()).toContain('AI LMS')
+  })
+
+  it('未配置站点 Logo 时回退到 /logo.webp', async () => {
+    const { default: Header } = await import('../../../../components/layout/header/index.vue')
+    const wrapper = mount(Header, { global: _globalConfig })
+    await flushPromises()
+    expect(wrapper.find('img').attributes('src')).toBe('/logo.webp')
+  })
+
+  it('使用后台配置的站点 Logo', async () => {
+    useState<{ [key: string]: any }>('site-config', () => ({})).value = { siteLogo: 'https://cdn.example.com/custom.webp' }
+    const { default: Header } = await import('../../../../components/layout/header/index.vue')
+    const wrapper = mount(Header, { global: _globalConfig })
+    await flushPromises()
+    expect(wrapper.find('img').attributes('src')).toBe('https://cdn.example.com/custom.webp')
   })
 
   it('接受 nav 和 header-right 插槽', async () => {
