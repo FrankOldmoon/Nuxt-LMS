@@ -43,6 +43,9 @@ defineProps<{ msg: ChatMessage; idx: number }>()
 const { t } = useI18n()
 const { renderContent, toggleReasoning, canSpeak, toggleSpeakMessage, speakingIdx } = useChatboxContext()
 
+// 聊天记录里的超链接统一在新标签打开，避免把当前对话页导航走
+provide('umo-link-target', '_blank')
+
 // 用户消息头像：优先真实头像，无图时退回首字母
 const { user } = useAuth()
 const userName = computed(() => user.value?.name || user.value?.username || '')

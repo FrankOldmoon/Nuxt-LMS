@@ -97,7 +97,7 @@ export const computeTableCellAttrs = (attrs) => {
 // 文本 + marks 渲染（返回 VNode 或字符串）
 import { h } from 'vue'
 
-export const renderTextWithMarks = (text, marks) => {
+export const renderTextWithMarks = (text, marks, options = {}) => {
   if (!marks || marks.length === 0) return text
 
   const tsStyles = []
@@ -123,12 +123,12 @@ export const renderTextWithMarks = (text, marks) => {
   }
 
   for (let i = otherMarks.length - 1; i >= 0; i--) {
-    result = renderMark(otherMarks[i], result)
+    result = renderMark(otherMarks[i], result, options)
   }
   return result
 }
 
-export const renderMark = (mark, children) => {
+export const renderMark = (mark, children, options = {}) => {
   const { type, attrs = {} } = mark
   switch (type) {
     case 'bold':
@@ -145,8 +145,12 @@ export const renderMark = (mark, children) => {
       return h('sub', {}, children)
     case 'superscript':
       return h('sup', {}, children)
-    case 'link':
-      return h('a', { href: attrs.href, target: attrs.target, rel: attrs.rel }, children)
+    case 'link': {
+      // options.linkTarget 由上层（如聊天记录）注入，强制在该容器内的链接使用指定 target
+      const target = options.linkTarget || attrs.target
+      const rel = options.linkTarget ? 'noopener noreferrer' : attrs.rel
+      return h('a', { href: attrs.href, target, rel }, children)
+    }
     case 'bookmark':
       return h(
         'bookmark',

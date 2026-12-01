@@ -70,4 +70,27 @@ describe('ueditor/render/index.vue', () => {
     })
     expect(wrapper.exists()).toBe(true)
   })
+
+  it('link mark 默认不强制 target', async () => {
+    const { default: RenderIndex } = await import('../../../../components/ueditor/render/index.vue')
+    const wrapper = mount(RenderIndex, {
+      props: { json: '[官网](https://example.com)' },
+      global: _globalConfig,
+    })
+    const a = wrapper.find('a')
+    expect(a.attributes('href')).toBe('https://example.com')
+    expect(a.attributes('target')).toBeUndefined()
+  })
+
+  it('provide umo-link-target 后链接在新标签打开', async () => {
+    const { default: RenderIndex } = await import('../../../../components/ueditor/render/index.vue')
+    const wrapper = mount(RenderIndex, {
+      props: { json: '[官网](https://example.com)' },
+      global: { ..._globalConfig, provide: { 'umo-link-target': '_blank' } },
+    })
+    const a = wrapper.find('a')
+    expect(a.attributes('href')).toBe('https://example.com')
+    expect(a.attributes('target')).toBe('_blank')
+    expect(a.attributes('rel')).toBe('noopener noreferrer')
+  })
 })

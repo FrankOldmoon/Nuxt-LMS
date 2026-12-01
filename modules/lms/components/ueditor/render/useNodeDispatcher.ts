@@ -1,4 +1,4 @@
-import { defineComponent, computed } from 'vue'
+import { defineComponent, computed, inject } from 'vue'
 import { renderTextWithMarks } from './helpers'
 
 // 所有节点类型 → 渲染组件 映射（导入保持不变）
@@ -121,7 +121,9 @@ export const TextRenderer = defineComponent({
     marks: { type: Array, default: () => [] },
   },
   setup(props) {
-    return () => renderTextWithMarks(props.text, props.marks)
+    // 上层容器可通过 provide('umo-link-target', '_blank') 让本子树内所有链接在新标签打开
+    const linkTarget = inject<string | null>('umo-link-target', null)
+    return () => renderTextWithMarks(props.text, props.marks, { linkTarget })
   },
 })
 
