@@ -18,6 +18,8 @@ import {
 } from './workspace'
 import { lmsQuery } from './lmsQuery'
 import { publishWorkspaceToGit } from './gitPublish'
+import { getUserRoleCodes } from '../../../base/server/utils/auth/hostPolicy'
+import { computeChapterAccessibility } from '../../../lms/server/utils/courseProgress/access'
 
 export const CLIENT_TOOLS = ['run_python'] as const
 
@@ -314,6 +316,21 @@ export const TOOL_DEFS = [
   {
     type: 'function',
     function: {
+      name: 'get_chapter_content',
+      description: '读取章节完整正文（纯文本）。仅当用户本人有该章节的阅读权限时才返回内容，否则返回无权限提示。适合基于课程内容生成复习资料、总结、教案等需要通读全文的任务。',
+      parameters: {
+        type: 'object',
+        properties: {
+          chapter_id: { type: 'integer', description: '章节 ID（用 lms_query 的 course_chapters 查到）' },
+          max_chars: { type: 'integer', description: '返回的最大字符数，默认 12000，上限 20000' },
+        },
+        required: ['chapter_id'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'publish_to_git',
       description: '把当前会话工作区里的全部文件发布成网站到学校 Git 服务器（MINXIN Git），返回一个可以用手机打开的公网链接。用户说「发布到 git」「上传到 git」「给我一个能打开的链接」时用它。前提：完整文件已经用 write_file 写进工作区，网页必须有 index.html。发布后 20-40 秒生效。',
       parameters: {
@@ -481,6 +498,40 @@ async function loadChapterForUser(_userId: number, chapterId: number) {
     .where(eq(schema.chapters.id, chapterId))
     .limit(1)
   return ch || null
+}
+
+/**
+ * 读取整章正文（带阅读权限校验）。
+ *
+ * 权限判定复用 lms 的 computeChapterAccessibility，与 /api/chapters/show 的 gating
+ * 保持一致：管理员 / 课程教师（含 observer）/ 章节 isOpen / 用户班级已开放。
+ * 无权限时只返回错误，绝不回传正文。
+ */
+async function readableChapterContent(
+  userId: number,
+  chapterId: number,
+  maxChars: number,
+): Promise<{ error: string } | { title: string; text: string; truncated: boolean }> {
+  const ch = await loadChapterForUser(userId, chapterId)
+  if (!ch) return { error: '错误：章节不存在' }
+
+  const roles = await getUserRoleCodes(userId)
+  const accessible = await computeChapterAccessibility(
+    { id: userId, roles },
+    ch.courseId,
+    [{ id: ch.id, isOpen: !!ch.isOpen }],
+  )
+  if (!accessible.has(ch.id)) {
+    return { error: '错误：你没有该章节的阅读权限（章节未开放，且你所在班级也未开放该章）' }
+  }
+
+  const full = flattenContent(ch.content, 60000)
+  const truncated = full.length > maxChars
+  return {
+    title: `《${ch.name}》（章节 ${ch.id}，课程 ${ch.courseId}）正文：`,
+    text: truncated ? full.slice(0, maxChars) : full,
+    truncated,
+  }
 }
 
 // ===================== 按知识点找章节 =====================
@@ -853,6 +904,17 @@ export async function executeServerTool(name: string, args: any, ctx: ToolContex
         if (!hits.length) return `在《${ch.name}》中没有找到「${keyword}」`
         return `《${ch.name}》中与「${keyword}」相关的段落：\n\n`
           + hits.map((h, i) => `${i + 1}. ${h.trim().slice(0, 400)}`).join('\n\n')
+      }
+
+      case 'get_chapter_content': {
+        const id = Number(args?.chapter_id) || 0
+        const maxChars = Math.min(Math.max(Number(args?.max_chars) || 12000, 1000), 20000)
+        const r = await readableChapterContent(ctx.userId, id, maxChars)
+        if ('error' in r) return r.error
+        const tail = r.truncated
+          ? `\n\n…（已达 ${maxChars} 字符上限，后续内容已截断；可调大 max_chars，或用 search_chapter 查具体部分）`
+          : ''
+        return `${r.title}\n\n${r.text}${tail}`
       }
 
       default:
