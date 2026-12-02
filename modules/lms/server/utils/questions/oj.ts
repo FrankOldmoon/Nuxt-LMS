@@ -103,6 +103,14 @@ async function requestOjStatement(base: string, pid: string): Promise<string> {
         timeout: OJ_TIMEOUT_MS,
         retry: 0,
     })
+    // 新版 OJ：题面拆到 statements[]（zh.md / en.md），pdoc.content 为空
+    // 旧版 OJ：题面在 pdoc.content（JSON 或 markdown）
+    const stmts: any[] = Array.isArray(data?.statements) ? data.statements : []
+    if (stmts.length) {
+        const pick = stmts.find(s => s?.lang === 'en') || stmts.find(s => s?.lang === 'zh') || stmts[0]
+        const md = String(pick?.content || '')
+        if (md.trim()) return md
+    }
     if (!data || !data.pdoc || !data.pdoc.content) return ''
     let parsed: any
     try {
