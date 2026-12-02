@@ -42,6 +42,16 @@ const JUDGE = /对(还是|或者|或)错|判断对错|是否正确|是对的(吗
 /** 编程题：明确提到题/作业 + 要完整实现 */
 const CODE_TASK = /(编程题|算法题|这道题|题目要求)/
 
+/**
+ * 学习整理类需求：复习资料、课程总结、笔记、提纲、报告。
+ * 这类产出是「用 AI 学习」的正常方式（不少章节作业就是要求用 AI 生成 review 文档），
+ * 与「把题目贴进来要答案」完全不同，不能按代做拦截。
+ */
+const STUDY_MATERIAL = /复习|温习|总结|梳理|笔记|提纲|知识清单|思维导图|课程回顾|报告|review|revision|summary|notes?\b|report|study guide/i
+
+/** 真正的做题信号：出现这些词就不算整理型需求 */
+const EXAM_LIKE = /选择题|单选题|多选题|填空题|判断题|对错|选项|答案|answer|quiz/i
+
 export function detectHomeworkIntent(raw: string): HomeworkIntent | null {
   const text = String(raw || '').trim()
   if (!text) return null
@@ -49,6 +59,11 @@ export function detectHomeworkIntent(raw: string): HomeworkIntent | null {
   // —— 强信号：不看长度，「帮我做这题」六个字也要拦 ——
   if (countOptionLetters(text) >= 3) return { reason: '选择题' }
   if (ASK_ANSWER.test(text)) return { reason: '直接索要答案' }
+
+  // 整理型产出（复习资料/总结/笔记/报告）先放行：作业本来就要求用 AI 写 review 文档，
+  // 若被当成「代做作业」拦下，学生根本没法完成任务。带选项/填空等做题特征时不放行。
+  if (STUDY_MATERIAL.test(text) && !EXAM_LIKE.test(text)) return null
+
   if (ASK_DO.test(text)) return { reason: '要求代做' }
 
   // —— 弱信号：太短的句子容易误判（「这题呢？」），要求点长度 ——
