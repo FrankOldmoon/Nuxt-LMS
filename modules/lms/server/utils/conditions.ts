@@ -20,6 +20,8 @@ export async function checkCondition(
   user: { id: number; roles: string[] },
   cond: { type: string; value: any },
 ): Promise<boolean> {
+  // admin 不受任何条件限制（与前端 condition 节点的 admin 放行保持一致）
+  if (user.roles?.includes('admin')) return true
   try {
     if (cond.type === 'role') return checkRole(user, cond.value)
     if (cond.type === 'class') return await checkClass(user.id, cond.value)

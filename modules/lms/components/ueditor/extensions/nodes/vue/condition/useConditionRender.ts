@@ -23,8 +23,12 @@ export function useConditionRender(props: ConditionRenderProps) {
     // role 和 class 条件可从用户信息本地判断，无需 hover + API
     const LOCAL_CHECK_TYPES = new Set(['role', 'class'])
 
+    // admin 不受任何条件限制：直接放行所有 condition 内容
+    const isAdmin = computed(() => ((roles.value || []) as any[]).some(r => r?.code === 'admin'))
+
     // 判断是否包含需要 hover + API 检查的条件（非 role、非 class）
     const needsHoverCheck = computed(() => {
+        if (isAdmin.value) return false
         const conditions = config.value.conditions
         if (!conditions || !conditions.length) return false
         return conditions.some((c: any) => !LOCAL_CHECK_TYPES.has(c.type))
@@ -54,6 +58,11 @@ export function useConditionRender(props: ConditionRenderProps) {
 
     // 本地条件（role + class）即时判断
     watch(() => [config.value.conditions, roles.value, classIds.value], () => {
+        // admin 一律放行
+        if (isAdmin.value) {
+            conditionMet.value = true
+            return
+        }
         const conditions = config.value.conditions
         if (!conditions || !conditions.length) {
             conditionMet.value = true
