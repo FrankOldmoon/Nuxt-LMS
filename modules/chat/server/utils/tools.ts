@@ -526,6 +526,9 @@ async function readableChapterContent(
   }
 
   const full = flattenContent(ch.content, 60000)
+  if (!full.trim()) {
+    return { error: `错误：《${ch.name}》是空章节（只有作业/项目提交，没有正文），不要重复读取，直接跳过它。` }
+  }
   const truncated = full.length > maxChars
   return {
     title: `《${ch.name}》（章节 ${ch.id}，课程 ${ch.courseId}）正文：`,

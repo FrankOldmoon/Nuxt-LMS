@@ -37,7 +37,7 @@ interface AgentOptions {
   onInterrupted?: (partial: { content: string; reasoning: string; error: string }) => void
 }
 
-const MAX_ROUNDS = 8
+const MAX_ROUNDS = 12
 const MAX_TOOL_RESULT = 12000
 const WORKDIR = '/home/pyodide'
 
@@ -209,6 +209,18 @@ export function useAgentChat(opts: AgentOptions) {
   // 否则教师批量导出时会把服务器 CPU 占满。
   async function runOfficeGen(call: AgentToolCall, conversationId: number): Promise<string> {
     const args: any = call.args || {}
+    // 内容较长时，模型常把数组序列化成 JSON 字符串塞进来（blocks: "[{...}]"），
+    // 直接 Array.isArray 会判成空 → 报「不能为空」，模型于是反复缩小内容重试。
+    const asArray = (v: any): any[] => {
+      if (Array.isArray(v)) return v
+      if (typeof v === 'string') {
+        try {
+          const parsed = JSON.parse(v)
+          return Array.isArray(parsed) ? parsed : []
+        } catch { return [] }
+      }
+      return []
+    }
     const isXlsx = call.name === 'make_xlsx'
     const isPptx = call.name === 'make_pptx'
     const defaultName = isXlsx ? 'table.xlsx' : (isPptx ? 'slides.pptx' : 'document.docx')
@@ -218,19 +230,19 @@ export function useAgentChat(opts: AgentOptions) {
     let detail = ''
 
     if (isXlsx) {
-      const sheets = Array.isArray(args.sheets) ? args.sheets : []
-      if (!sheets.length) return '错误：sheets 不能为空'
+      const sheets = asArray(args.sheets)
+      if (!sheets.length) return '错误：sheets 不能为空（必须是数组，不要传 JSON 字符串）'
       bytes = await buildXlsx(sheets)
       const rows = sheets.reduce((n: number, s: any) => n + (Array.isArray(s?.rows) ? s.rows.length : 0), 0)
       detail = `${sheets.length} 个工作表，${rows} 行数据`
     } else if (isPptx) {
-      const slides = Array.isArray(args.slides) ? args.slides : []
-      if (!slides.length) return '错误：slides 不能为空'
+      const slides = asArray(args.slides)
+      if (!slides.length) return '错误：slides 不能为空（必须是数组，不要传 JSON 字符串）'
       bytes = await buildPptx(String(args.title || ''), String(args.subtitle || ''), slides)
       detail = `${slides.length} 页内容`
     } else {
-      const blocks = Array.isArray(args.blocks) ? args.blocks : []
-      if (!blocks.length) return '错误：blocks 不能为空'
+      const blocks = asArray(args.blocks)
+      if (!blocks.length) return '错误：blocks 不能为空（必须是数组，不要传 JSON 字符串）'
       bytes = await buildDocx(String(args.title || ''), blocks)
       detail = `${blocks.length} 个内容块`
     }
@@ -283,8 +295,27 @@ export function useAgentChat(opts: AgentOptions) {
     let fullContent = ''
     let fullReasoning = ''
 
+    // 文件类诉求：模型容易一直检索、把轮次耗光也不产出文件，这里做兜底强制
+    const OFFICE_TOOLS = ['make_xlsx', 'make_docx', 'make_pptx']
+    const lastUserText = String([...messages].reverse().find((m) => m.role === 'user')?.content || '')
+    const WANT_FILE = /(word|docx|excel|xlsx|ppt|pptx|幻灯片|演示文稿|文档|表格|报告|复习资料)/i.test(lastUserText)
+      && /(generate|create|make|build|write|export|生成|做一份|写一份|导出|整理)/i.test(lastUserText)
+    let officeDone = false
+    let nudged = false
+
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
+        // 只剩两轮还没产出文件：喊停检索，逼它出文件（否则 8 轮全用在查资料上）
+        if (WANT_FILE && !officeDone && !nudged && round >= MAX_ROUNDS - 2) {
+          nudged = true
+          history.push({
+            role: 'system',
+            content: '【系统提示】用户要的是可下载的文件，你已经收集到足够信息。'
+              + '本轮不要再调用任何检索/读取工具，直接调用 make_docx（或 make_xlsx / make_pptx）'
+              + '用已有内容产出文件；细节可以写得概括，先把文件做出来。',
+          })
+        }
+
         const r = await turn(history, onChunk)
         fullContent += r.content
         fullReasoning += r.reasoning
@@ -307,6 +338,42 @@ export function useAgentChat(opts: AgentOptions) {
           const result = await execTool(call, convId)
           trace.value.push({ name: call.name, args: call.args, result })
           history.push({ role: 'tool', tool_call_id: call.id, content: result })
+          if (OFFICE_TOOLS.includes(call.name) && !String(result).startsWith('错误')) officeDone = true
+        }
+      }
+
+      // 轮次用尽仍未产出文件：强制补一轮，只允许生成文件
+      if (WANT_FILE && !officeDone) {
+        history.push({
+          role: 'system',
+          content: '【系统提示】前面几轮都只做了检索，还没有生成文件。现在只做一件事：'
+            + '立刻调用 make_docx 生成文档（内容按你已查到的信息写，宁可简短也要先产出），'
+            + '不要再调用任何其它工具，也不要再解释。',
+        })
+        const r = await turn(history, onChunk)
+        fullContent += r.content
+        fullReasoning += r.reasoning
+        if (r.toolCalls.length) {
+          history.push({
+            role: 'assistant',
+            content: r.content || '',
+            tool_calls: r.toolCalls.map((c) => ({
+              id: c.id,
+              type: 'function',
+              function: { name: c.name, arguments: JSON.stringify(c.args || {}) },
+            })),
+          })
+          const convId = opts.conversationId()
+          for (const call of r.toolCalls) {
+            const result = await execTool(call, convId)
+            trace.value.push({ name: call.name, args: call.args, result })
+            history.push({ role: 'tool', tool_call_id: call.id, content: result })
+            if (OFFICE_TOOLS.includes(call.name) && !String(result).startsWith('错误')) officeDone = true
+          }
+          // 收尾一句，告诉用户文件已生成
+          const r2 = await turn(history, onChunk)
+          fullContent += r2.content
+          fullReasoning += r2.reasoning
         }
       }
     } catch (e: any) {
