@@ -26,15 +26,28 @@ export function useMatch(props: any) {
 
   const hasAnswer = computed(() => Object.keys(connections.value).length > 0)
 
-  // 打乱右侧项
+  // 打乱右侧项（确定性伪随机：SSR 与客户端结果一致，避免 hydration mismatch 导致富文本重复渲染）
   function shuffleRight() {
     const items = (props.question.options || []).map((pair: any, i: number) => ({
       text: pair.right,
       originalIndex: i,
     }))
+    // 以左侧内容生成稳定种子
+    const key = JSON.stringify((props.question.options || []).map((p: any) => p.left))
+    let seed = 2166136261
+    for (let i = 0; i < key.length; i++) {
+      seed ^= key.charCodeAt(i)
+      seed = Math.imul(seed, 16777619)
+    }
+    const rand = () => {
+      seed = (seed + 0x6D2B79F5) | 0
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
     // Fisher-Yates 打乱
     for (let i = items.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
+      const j = Math.floor(rand() * (i + 1))
       ;[items[i], items[j]] = [items[j], items[i]]
     }
     // 避免刚好和原始顺序一样
