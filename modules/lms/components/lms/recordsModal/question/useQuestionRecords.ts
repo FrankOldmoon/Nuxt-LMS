@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { computeCorrectRate } from '../../../ueditor/extensions/nodes/vue/question/render/shared'
+import { contentToText } from '../../../../utils/tiptapText'
 
 export interface QuestionRecordsProps {
     modelValue: boolean
@@ -163,9 +164,9 @@ export function useQuestionRecords(props: QuestionRecordsProps, emit: QuestionRe
             const options = q.options || []
             return options.map((pair, i) => {
                 const rightIdx = Number(userAns[i])
-                if (rightIdx < 0 || isNaN(rightIdx)) return `${pair.left} → ?`
+                if (rightIdx < 0 || isNaN(rightIdx)) return `${contentToText(pair.left)} → ?`
                 const rightPair = options[rightIdx]
-                return `${pair.left} → ${rightPair?.right || '?'}`
+                return `${contentToText(pair.left)} → ${contentToText(rightPair?.right) || '?'}`
             })
         }
         if (type === 'composite') {

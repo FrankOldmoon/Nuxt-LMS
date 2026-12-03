@@ -1,5 +1,6 @@
 import { reactive, ref, computed, provide, inject, watch, type InjectionKey } from 'vue'
 import { computeCorrectRate, getShuffledOptionOrder } from './render/shared'
+import { contentToText } from '../../../../../../utils/tiptapText'
 import SingleRender from './render/single.vue'
 import JudgeRender from './render/judge.vue'
 import MultipleRender from './render/multiple.vue'
@@ -164,7 +165,7 @@ export function useQuestionRender(props: QuestionRenderProps, emit: QuestionRend
             return [`${t('question.shortAnswerRegex')}: ${answer[0] || ''}`]
         } else if (type === 'match') {
             const options = question.value.options || []
-            return options.map((pair: any) => `${pair.left} ↔ ${pair.right}`)
+            return options.map((pair: any) => `${contentToText(pair.left)} ↔ ${contentToText(pair.right)}`)
         } else if (type === 'composite') {
             const subs = Array.isArray(question.value.content) ? question.value.content : []
             return [t('question.compositeSubCount', { count: subs.length })]

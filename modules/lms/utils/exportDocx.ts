@@ -16,6 +16,7 @@ import {
   BorderStyle, LevelFormat, ShadingType, ImageRun,
 } from 'docx'
 import { markdownToTiptap } from './markdown'
+import { contentToText } from './tiptapText'
 
 interface TiptapMark { type: string; attrs?: Record<string, any> }
 interface TiptapNode { type: string; attrs?: Record<string, any>; content?: TiptapNode[]; text?: string; marks?: TiptapMark[] }
@@ -303,7 +304,7 @@ function formatAnswers(q: any): string {
   if (type === 'puzzle') return '原图'
   if (type === 'html') return '由 iframe 交互判定'
   if (type === 'short-answer') return answer[0] || ''
-  if (type === 'match') return options.map((p: any) => `${p?.left} ↔ ${p?.right}`).join('；')
+  if (type === 'match') return options.map((p: any) => `${contentToText(p?.left)} ↔ ${contentToText(p?.right)}`).join('；')
   if (type === 'evaluation') return `达标阈值 ${Math.round((options?.threshold || 0.8) * 100)}%`
   if (type === 'oj') return options?.pid ? `题目 ID: ${options.pid}` : '由 OJ 判定'
   return answer.map((a: any) => String(a)).join('、')
@@ -340,7 +341,7 @@ function questionToParagraphs(content: any, ctx: RenderCtx): Paragraph[] {
   options.forEach((opt, idx) => {
     if (opt == null || opt === '') return
     if (q.type === 'match' && typeof opt === 'object') {
-      paras.push(textParagraph(`${String.fromCharCode(65 + idx)}. ${opt?.left} ↔ ${opt?.right}`, { indent: 360 }))
+      paras.push(textParagraph(`${String.fromCharCode(65 + idx)}. ${contentToText(opt?.left)} ↔ ${contentToText(opt?.right)}`, { indent: 360 }))
     } else if (q.type === 'classify' && typeof opt === 'object') {
       paras.push(textParagraph(`${opt?.name}: ${(opt?.items || []).join('、')}`, { indent: 360 }))
     } else {

@@ -15,9 +15,10 @@ beforeEach(() => {
 
 const _globalStubs = {
   UButton: { template: '<button @click="$emit(\'click\')">{{ label }}<slot /></button>', props: ['variant', 'size', 'color', 'icon'] },
-  UInput: {
+  // 左右两项改用 richEditor 富文本编辑：桩成 input 便于断言数量与双向绑定
+  richEditor: {
     template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
-    props: ['modelValue', 'placeholder', 'size'],
+    props: ['modelValue'],
     emits: ['update:modelValue'],
   },
   UIcon: { template: '<span class="icon" />', props: ['name'] },

@@ -12,8 +12,12 @@ beforeEach(() => {
   setMockI18n({ locale: { value: 'en' }, t: (k: string) => k, d: (v: any) => String(v) })
 })
 
+const _globalStubs = {
+  ueditorRender: { template: '<div class="ueditor-render">{{ json }}</div>', props: ['json'] },
+}
+
 const _globalConfig = {
-  stubs: {},
+  stubs: _globalStubs,
   provide: {
     questionSubmitted: ref(false),
     questionIsCorrect: ref(false),

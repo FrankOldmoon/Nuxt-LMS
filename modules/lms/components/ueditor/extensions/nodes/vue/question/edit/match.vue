@@ -9,22 +9,24 @@
 
         <div class="space-y-2">
             <div v-for="(pair, idx) in pairs" :key="idx"
-                class="flex items-center gap-2 p-2 rounded-md border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800">
+                class="flex items-start gap-2 p-2 rounded-md border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800">
                 <!-- 序号 -->
                 <span
-                    class="shrink-0 w-6 h-6 rounded-full bg-indigo-500 text-white text-xs flex items-center justify-center font-medium">
+                    class="shrink-0 mt-1 w-6 h-6 rounded-full bg-indigo-500 text-white text-xs flex items-center justify-center font-medium">
                     {{ idx + 1 }}
                 </span>
-                <!-- 左侧项 -->
-                <UInput v-model="pair.left" :placeholder="$t('question.matchLeftPlaceholder')" size="sm"
-                    class="flex-1" />
+                <!-- 左侧项（富文本） -->
+                <div class="flex-1 min-w-0">
+                    <richEditor v-model="pair.left" />
+                </div>
                 <!-- 连接图标 -->
-                <UIcon name="i-heroicons-arrows-right-left" class="w-4 h-4 text-gray-400 shrink-0" />
-                <!-- 右侧项 -->
-                <UInput v-model="pair.right" :placeholder="$t('question.matchRightPlaceholder')" size="sm"
-                    class="flex-1" />
+                <UIcon name="i-heroicons-arrows-right-left" class="w-4 h-4 mt-3 text-gray-400 shrink-0" />
+                <!-- 右侧项（富文本） -->
+                <div class="flex-1 min-w-0">
+                    <richEditor v-model="pair.right" />
+                </div>
                 <!-- 删除 -->
-                <UButton variant="ghost" size="2xs" color="red" icon="i-heroicons-x-mark" class="shrink-0"
+                <UButton variant="ghost" size="2xs" color="red" icon="i-heroicons-x-mark" class="mt-1 shrink-0"
                     @click="removePair(idx)" />
             </div>
         </div>

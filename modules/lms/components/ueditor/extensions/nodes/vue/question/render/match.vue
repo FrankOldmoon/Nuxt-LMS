@@ -41,7 +41,9 @@
             :class="selectedLeft === leftIdx ? 'border-blue-500 bg-blue-500 text-white' : 'border-gray-300 dark:border-gray-500 text-gray-400'">
             {{ leftIdx + 1 }}
           </span>
-          <span class="flex-1 text-sm">{{ pair.left }}</span>
+          <div class="flex-1 min-w-0 text-sm">
+            <ueditorRender :json="pair.left" />
+          </div>
         </div>
       </div>
 
@@ -57,7 +59,9 @@
           @mouseenter="onRightHover(rightIdx)"
           @mouseleave="hoveredRight = null"
         >
-          <span class="flex-1 text-sm text-right">{{ item.text }}</span>
+          <div class="flex-1 min-w-0 text-sm text-right">
+            <ueditorRender :json="item.text" />
+          </div>
           <span class="shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-medium"
             :class="getConnectionCount(rightIdx) > 0 ? 'border-blue-500 bg-blue-500 text-white' : 'border-gray-300 dark:border-gray-500 text-gray-400'">
             {{ String.fromCharCode(65 + rightIdx) }}
