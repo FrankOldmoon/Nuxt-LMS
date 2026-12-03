@@ -5,7 +5,7 @@ export interface HtmlRenderProps {
     node?: any
 }
 
-export function useHtmlRender(props: HtmlRenderProps) {
+export function useHtmlRender(props: HtmlRenderProps, iframeEl?: any) {
     const contentBox = ref<any>(null)
     const autoHeight = ref(500)
     const isFullscreen = ref(false)
@@ -23,8 +23,10 @@ export function useHtmlRender(props: HtmlRenderProps) {
     const iframeContent = computed(() => buildSrcdocWithHeightReport(userHtml.value))
 
     function onMessage(e) {
+      // 只接受当前 iframe 上报的高度，避免同页多个 html 节点互相覆盖
+      if (!iframeEl?.value || e.source !== iframeEl.value.contentWindow) return
       if (e.data?.type === 'html-node-height' && e.data.height > 0) {
-        autoHeight.value = e.data.height
+        autoHeight.value = Math.ceil(e.data.height)
       }
     }
 

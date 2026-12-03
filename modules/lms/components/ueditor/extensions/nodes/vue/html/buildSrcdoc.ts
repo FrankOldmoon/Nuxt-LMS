@@ -30,6 +30,11 @@ const HEIGHT_REPORT_SCRIPT = `
   }
   if (document.readyState === 'complete') reportHeight();
   else window.addEventListener('load', reportHeight);
+  // 字体/图片加载、窗口尺寸变化等内容重排后同步高度
+  window.addEventListener('resize', reportHeight);
+  if (window.ResizeObserver) {
+    new ResizeObserver(reportHeight).observe(document.body);
+  }
   // SSR/hydration 时序兜底：首条消息可能在父页面 onMounted 监听器注册前发出而丢失，
   // 延迟重发确保父页面一定能收到并更新高度
   [50, 200, 500, 1000].forEach(function (ms) {

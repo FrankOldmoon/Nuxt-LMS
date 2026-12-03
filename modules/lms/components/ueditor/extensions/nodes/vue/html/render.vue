@@ -17,6 +17,7 @@
       sandbox="allow-scripts" 允许脚本运行和交互，但不允许访问父页面。
     -->
     <iframe
+      ref="iframeEl"
       :srcdoc="iframeContent"
       sandbox="allow-scripts"
       class="w-full"
@@ -26,13 +27,15 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useHtmlRender } from './useHtmlRender'
 
 const props = defineProps({
   node: Object,
 })
 
-const { contentBox, iframeHeight, isFullscreen, iframeContent, toggleFullscreen } = useHtmlRender(props)
+const iframeEl = ref(null)
+const { contentBox, iframeHeight, isFullscreen, iframeContent, toggleFullscreen } = useHtmlRender(props, iframeEl)
 </script>
 
 <style scoped>
