@@ -14,6 +14,8 @@ export function useCinserts(props: any, emit: any) {
     const jsonOpen = ref(false)
     const pickerOpen = ref(false)
     const pickerType = ref('questions')
+    // 自定义组件选择器
+    const customOpen = ref(false)
 
     // 下拉菜单：Markdown | HTML | JSON | 快速插入空白 | 选择现有
     const allItems = computed(() => {
@@ -60,6 +62,7 @@ export function useCinserts(props: any, emit: any) {
             base.push({ label: t('ueditor.insertChatroom'), icon: 'i-lucide-message-square-text', onSelect: () => insertChatroom() })
         }
         base.push(
+            { label: t('ueditor.insertCustomComponent'), icon: 'i-lucide-puzzle', onSelect: () => { customOpen.value = true } },
             { label: t('ueditor.insertTimer'), icon: 'i-lucide-timer', onSelect: () => insertTimer() },
         )
         return base
@@ -240,6 +243,16 @@ export function useCinserts(props: any, emit: any) {
         }).run()
     }
 
+    // 插入自定义组件节点（内容为 { id, props } JSON 字符串）
+    function insertCustomComponent(id: number) {
+        const editor = props.editor?.useEditor()
+        if (!editor || !id) return
+        editor.chain().focus().insertContent({
+            type: 'vue',
+            attrs: { content: JSON.stringify({ id, props: {} }), type: 'custom' },
+        }).run()
+    }
+
     // 监听输入规则触发的选择器事件
     function onPickerEvent(e: any) {
         openPicker(e.detail.type)
@@ -271,7 +284,9 @@ export function useCinserts(props: any, emit: any) {
         jsonOpen,
         pickerOpen,
         pickerType,
+        customOpen,
         allItems,
         onPickerConfirm,
+        insertCustomComponent,
     }
 }

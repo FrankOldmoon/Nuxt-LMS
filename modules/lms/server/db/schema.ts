@@ -17,9 +17,11 @@ import {
   timestamp,
   jsonb,
   numeric,
+  text,
   primaryKey,
   foreignKey,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { withTimestamps, classes } from '../../../base/server/db/schema';
@@ -684,3 +686,28 @@ export const goodsRelations = relations(goods, ({ many }) => ({
 export const bagsRelations = relations(bags, ({ one }) => ({
   good: one(goods, { fields: [bags.goodId], references: [goods.id] }),
 }));
+
+// ====================== 自定义组件（管理员上传单文件代码，ueditor 插入、沙箱渲染） ======================
+export const customComponents = pgTable(
+  'custom_components',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 255 }).notNull(),
+    // 唯一标识：组件选择器与节点引用用它，需为 URL 安全格式
+    slug: varchar('slug', { length: 100 }).notNull(),
+    icon: varchar('icon', { length: 100 }).default('i-lucide-puzzle'),
+    description: text('description'),
+    // 组件清单：{ props: [{ key, label, type, default }], defaultHeight }
+    manifest: jsonb('manifest').default('{}'),
+    // 单文件源码（HTML/JS/CSS），仅在沙箱 iframe 内运行，不参与 SSR
+    code: text('code').default(''),
+    enabled: boolean('enabled').default(true).notNull(),
+    // 创建者用户 id（users 在 auth module，不建外键）
+    userId: integer('user_id'),
+    ...withTimestamps,
+  },
+  (t) => ({
+    slugIdx: uniqueIndex('idx_custom_components_slug').on(t.slug),
+    enabledIdx: index('idx_custom_components_enabled').on(t.enabled),
+  })
+);

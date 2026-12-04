@@ -6,7 +6,7 @@
  * 父窗口收到后更新 iframe 高度，实现内容自适应。
  */
 
-const HEIGHT_REPORT_SCRIPT = `
+export const HEIGHT_REPORT_SCRIPT = `
 (function () {
   // 视口自适应内容（html/body height:100% 全屏布局）无法测量自然高度，
   // 当前视口过小时给一个合理的默认高度
@@ -47,7 +47,7 @@ const HEIGHT_REPORT_SCRIPT = `
 })();
 `
 
-const WRAP_STYLE = `
+export const WRAP_STYLE = `
 * { box-sizing: border-box; }
 img { max-width: 100%; height: auto; }
 body { margin: 0; padding: 8px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }

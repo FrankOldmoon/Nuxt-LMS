@@ -19,6 +19,9 @@
 
     <!-- 内容选择器 -->
     <UeditorContentPicker v-model="pickerOpen" :type="pickerType" @confirm="onPickerConfirm" />
+
+    <!-- 自定义组件选择器 -->
+    <UeditorCustomComponentPicker v-model="customOpen" @select="insertCustomComponent" />
 </template>
 
 <script setup>
@@ -34,7 +37,9 @@ const {
     jsonOpen,
     pickerOpen,
     pickerType,
+    customOpen,
     allItems,
     onPickerConfirm,
+    insertCustomComponent,
 } = useCinserts(props, null)
 </script>
