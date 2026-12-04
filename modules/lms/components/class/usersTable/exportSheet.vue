@@ -49,7 +49,9 @@ try {
     // 不在成绩弹窗上下文中
 }
 
-// 构建导出列：标准列（尊重 hide 标志）+ 额外列
+// 构建导出列：与表格实际显示的数据列保持一致
+// （表格列为 number / name / username + 额外列；不含 online 状态点、重置密码/操作等非数据列）
+// 注意：不要用 preferName / rollNumber —— 表格展示的是 username，否则导出内容与表格不符。
 const exportColumns = computed(() => {
     const cols: { key: string, label: string }[] = []
     if (!hideNumber()) {
@@ -57,8 +59,7 @@ const exportColumns = computed(() => {
     }
     cols.push(
         { key: 'name', label: t('classSelector.colName') },
-        { key: 'preferName', label: t('classSelector.colPreferName') },
-        { key: 'rollNumber', label: t('classSelector.colRollNumber') },
+        { key: 'username', label: t('classSelector.colUsername') },
     )
     for (const col of (extraColumns() || [])) {
         const label = typeof col.header === 'string' ? col.header : col.id

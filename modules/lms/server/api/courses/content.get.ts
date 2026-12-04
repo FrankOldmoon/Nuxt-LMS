@@ -1,5 +1,5 @@
 import { db, schema } from "@nuxthub/db"
-import { eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 
 export default eventHandler(async (event) => {
   await requireTeacherOrObserver(event)
@@ -49,8 +49,10 @@ export default eventHandler(async (event) => {
   }
 
   if (!itemType || itemType === 'comment') {
+    // 内容管理只列出「父评论（主题）」，不列子评论（回复）：
+    // 回复属于主题评论的线程内容，在主题下查看/管理，不作为独立的可插入、可管理条目。
     const items = await db.query.comments.findMany({
-      where: eq(schema.comments.courseId, courseId),
+      where: and(eq(schema.comments.courseId, courseId), isNull(schema.comments.parentId)),
     })
     result.push(...items.map((c: any) => ({
       type: 'comment',
