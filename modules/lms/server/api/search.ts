@@ -12,8 +12,8 @@ export default eventHandler(async (event) => {
   }
 
   const filename = rawCourseId
-    ? `search/${rawCourseId}.json`
-    : 'search/index.json'
+    ? `${rawCourseId}.json`
+    : 'index.json'
 
   const searchRoot = resolve('./storage', 'search')
   const filePath = resolve(searchRoot, filename)
